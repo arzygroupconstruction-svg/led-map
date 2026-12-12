@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта LED экранов</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#111418;--mut:#5d6570;--line:#e3e6ea;--s1:#1f6feb;--s2:#e8590c;--we:#12b76a;--soft:#f4f6f8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Onest,system-ui,sans-serif;display:grid;grid-template-columns:360px 1fr;overflow:hidden}
+aside{display:flex;flex-direction:column;border-right:1px solid var(--line);height:100vh}
+header{padding:18px 18px 12px}
+h1{font-size:24px;line-height:1.1;margin:0 0 4px;font-weight:800}
+.sub{color:var(--mut);font-size:13px;margin:0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 18px 12px}
+.tabs button{font:inherit;font-weight:600;min-height:44px;border:1.5px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 12px;text-align:left}
+.tabs button i{width:12px;height:12px;border-radius:50%;flex:none}
+.tabs button b{margin-left:auto;font-weight:600;color:var(--mut);font-size:13px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs button[aria-pressed=true] b{color:#cfd3d8}
+.tabs .we{grid-column:1/-1}
+.tabs .we[aria-pressed=true]{background:var(--we);border-color:var(--we)}
+button:focus-visible,input:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
+.search{padding:0 18px 10px}
+.search input{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px}
+ul{list-style:none;margin:0;padding:0 10px 10px;overflow-y:auto;flex:1}
+li{padding:10px;border-radius:10px;cursor:pointer;display:grid;grid-template-columns:14px 1fr;gap:4px 10px}
+li:hover,li.on{background:var(--soft)}
+li i{width:12px;height:12px;border-radius:50%;margin-top:5px}
+li .n{font-weight:600}
+li .a{grid-column:2;color:var(--mut);font-size:13px}
+li .t{grid-column:2;font-size:12px;color:var(--we);font-weight:600}
+.empty{color:var(--mut);padding:20px;text-align:center}
+footer{border-top:1px solid var(--line);padding:12px 18px;font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+footer label{color:var(--ink);font-weight:600;cursor:pointer;text-decoration:underline}
+footer input{display:none}
+main{position:relative;height:100vh}
+#map{position:absolute;inset:0}
+.card{position:absolute;left:16px;bottom:16px;width:min(340px,calc(100% - 32px));background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:16px;display:none}
+.card.show{display:block}
+.card h2{margin:0 0 4px;font-size:18px;line-height:1.2}
+.card p{margin:2px 0;color:var(--mut);font-size:14px}
+.card .tag{display:inline-block;margin:8px 6px 0 0;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600;color:#fff}
+.card .x{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--mut)}
+.card .wb{display:block;margin-top:12px;font:inherit;font-weight:600;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid #12b76a;background:#fff;color:#0b7a47;cursor:pointer}.card .wb[aria-pressed=true]{background:#12b76a;color:#fff}
+.card a{color:var(--s1);font-weight:600;font-size:14px;display:inline-block;margin-top:10px}
+.keybox{position:absolute;inset:0;display:none;place-items:center;background:var(--soft);padding:20px}
+.keybox.show{display:grid}
+.keybox div{max-width:440px;background:#fff;padding:24px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+.keybox h2{margin:0 0 8px;font-size:20px}
+.keybox p{margin:0 0 12px;color:var(--mut)}
+.keybox input{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin-bottom:10px}
+.keybox button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--ink);color:#fff;cursor:pointer}
+.legend{position:absolute;top:12px;right:12px;background:#fff;border-radius:10px;padding:8px 12px;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.12);display:flex;gap:12px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%}
+.legend i.ring{background:#fff;border:3px solid var(--we)}
+@media(max-width:760px){
+ body{grid-template-columns:1fr;grid-template-rows:55vh 1fr;overflow:auto}
+ main{height:55vh;order:-1}
+ aside{height:auto;border:0}
+ ul{overflow:visible}
+}
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>LED экраны</h1>
+    <p class="sub" id="sub">Бишкек</p>
+  </header>
+  <div class="tabs" id="tabs"></div>
+  <div class="search"><input id="q" type="search" placeholder="Поиск по названию или адресу"></div>
+  <ul id="list"></ul>
+  <footer>
+    <span id="src">КП Irsen и Orientir Group</span>
+    <label for="file">Загрузить Excel / CSV</label><input id="file" type="file" accept=".xlsx,.xls,.csv">
+  </footer>
+</aside>
+<main>
+  <div id="map"></div>
+  <div class="legend">
+    <span><i style="background:var(--s1)"></i><b id="lg1">Поставщик 1</b></span>
+    <span><i style="background:var(--s2)"></i><b id="lg2">Поставщик 2</b></span>
+    <span><i class="ring"></i>Мы размещаемся</span>
+  </div>
+  <div class="card" id="card"></div>
+  <div class="keybox" id="keybox"><div>
+    <h2>Нужен ключ 2GIS</h2>
+    <p>Карта 2GIS работает по ключу. Получите бесплатный демо-ключ в кабинете platform.2gis.ru и вставьте его сюда.</p>
+    <input id="keyin" placeholder="Ключ MapGL API">
+    <button id="keybtn">Показать карту</button>
+  </div></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+// ===== НАСТРОЙКИ =====
+const KEY = '5e2aa27d-8bfd-4e14-a9b8-88238939b906';                 // ключ 2GIS MapGL API
+const CITY = 'Бишкек';
+const CENTER = [74.6015, 42.8746]; // [долгота, широта]
+const SUP = {1:'Irsen', 2:'Orientir Group'};
+
+// Экраны из КП поставщиков (Irsen — июнь 2026, Orientir Group — сентябрь 2026). we: true — мы там размещаемся
+let screens = [{"name": "пр. Чуй / ул. Осмонкулова", "lat": 42.87515, "lng": 74.62552, "supplier": 1, "price": "30 000 сом", "size": "LED 12 м², 384×1024", "we": false}, {"name": "ул. Боконбаева / ул. Логвиненко", "lat": 42.86722, "lng": 74.5986, "supplier": 1, "price": "30 000 сом", "size": "LED 12 м², 256×640", "we": false}, {"name": "ул. Токтогула / Дзержинского (Эркиндик)", "lat": 42.87207, "lng": 74.60674, "supplier": 1, "price": "20 000 / 30 000 сом", "size": "LED 12 м², 384×1152", "we": false}, {"name": "ул. 7 Апреля (р. Мадина)", "lat": 42.8712, "lng": 74.63719, "supplier": 1, "price": "30 000 сом", "size": "LED 12 м², 256×640", "we": false}, {"name": "ул. Ахунбаева / Жукеева-Пудовкина", "lat": 42.84252, "lng": 74.6155, "supplier": 1, "price": "20 000 / 30 000 сом", "size": "LED 12 м², 384×896, двусторонний", "we": false}, {"name": "ул. Ибраимова / ул. Боконбаева", "lat": 42.8668, "lng": 74.6165, "supplier": 1, "price": "30 000 сом", "size": "LED 12 м², 256×640", "we": false}, {"name": "ул. Медерова / Жукеева-Пудовкина", "lat": 42.85193, "lng": 74.61629, "supplier": 1, "price": "30 000 сом", "size": "LED 12 м², 256×640", "we": false}, {"name": "пр. Чуй / ул. Калыка Акиева", "lat": 42.877, "lng": 74.5778, "supplier": 1, "price": "30 000 сом", "size": "LED 12 м², 256×640", "we": false}, {"name": "ул. Токомбаева / ул. Сухэ-Батора", "lat": 42.82219, "lng": 74.61733, "supplier": 1, "price": "30 000 сом", "size": "LED 12 м², 256×640", "we": false}, {"name": "ул. Токомбаева / Жукеева-Пудовкина", "lat": 42.82588, "lng": 74.61297, "supplier": 1, "price": "60 000 сом", "size": "LED 77 м², 1920×1080", "we": false}, {"name": "ул. Масалиева (ТЦ Ала-Арча)", "lat": 42.82866, "lng": 74.5839, "supplier": 1, "price": "30 000 сом", "size": "LED 12 м², 256×640", "we": false}, {"name": "ул. Фучика / ул. Жибек Жолу", "lat": 42.87944, "lng": 74.5638, "supplier": 1, "price": "42 000 сом", "size": "LED 28 м², 768×384", "we": false}, {"name": "ул. Ибраимова / Московская (Кыргызпатент 1)", "lat": 42.86906, "lng": 74.61701, "supplier": 1, "price": "55 000 сом", "size": "LED 27 м², 432×1296", "we": false}, {"name": "ул. Ибраимова / Московская (Кыргызпатент 2)", "lat": 42.86906, "lng": 74.61641, "supplier": 1, "price": "55 000 сом", "size": "LED 27 м², 768×1728", "we": false}, {"name": "пр. Чуй / ул. Бейшеналиевой «Кыял»", "lat": 42.87732, "lng": 74.57209, "supplier": 1, "price": "50 000 (две стороны 80 000) сом", "size": "LED 72 м², 2160×480", "we": false}, {"name": "ул. Абдрахманова / пр. Чуй «Кабар»", "lat": 42.87672, "lng": 74.61213, "supplier": 1, "price": "75 000 сом", "size": "LED 80 м², 3840×2160", "we": false}, {"name": "Авторынок (новый автовокзал)", "lat": 42.87246, "lng": 74.40666, "supplier": 1, "price": "20 000 / 30 000 сом", "size": "LED 12 м², 256×640", "we": false}, {"name": "ТЦ Аю Гранд", "lat": 42.85881, "lng": 74.67855, "supplier": 1, "price": "20 000 / 30 000 сом", "size": "LED 1728×768", "we": false}, {"name": "ул. Токтогула / ул. Логвиненко", "lat": 42.87233, "lng": 74.59901, "supplier": 1, "price": "40 000 сом", "size": "LED 35 м², 576×1344", "we": false}, {"name": "Ак Эмир 1 (Шопокова / Московская)", "lat": 42.86913, "lng": 74.61516, "supplier": 1, "price": "25 000 сом", "size": "LED 9 м², 640×672", "we": false}, {"name": "Ак Эмир 2 (Московская / Шопокова)", "lat": 42.86913, "lng": 74.61456, "supplier": 1, "price": "25 000 сом", "size": "LED 9 м², 640×672", "we": false}, {"name": "Ак Эмир 3 (внутренний)", "lat": 42.86884, "lng": 74.61435, "supplier": 1, "price": "15 000 сом", "size": "LED 8 м², 704×480", "we": false}, {"name": "Ленина / Фрунзе (Сокулук) 1", "lat": 42.85783, "lng": 74.30037, "supplier": 1, "price": "35 000 сом", "size": "LED 21 м², 576×1376", "we": false}, {"name": "Ленина / Фрунзе (Сокулук) 2", "lat": 42.85783, "lng": 74.29977, "supplier": 1, "price": "35 000 сом", "size": "LED 768×1376", "we": false}, {"name": "ул. Жайыл Баатыра (остановка Восток)", "lat": 42.8247, "lng": 74.53707, "supplier": 1, "price": "35 000 сом", "size": "LED 23 м², 3584×256 / 640×256", "we": false}, {"name": "ул. Жайыл Баатыра (остановка Запад)", "lat": 42.82507, "lng": 74.51827, "supplier": 1, "price": "35 000 сом", "size": "LED 23 м², 3584×256 / 640×256", "we": false}, {"name": "ул. Юнусалиева / Суеркулова (Идеал)", "lat": 42.83561, "lng": 74.62241, "supplier": 1, "price": "30 000 сом", "size": "LED 12 м², 384×1152", "we": false}, {"name": "ул. Юнусалиева / Суеркулова (Метро)", "lat": 42.83561, "lng": 74.62181, "supplier": 1, "price": "35 000 сом", "size": "LED 22 м², 1280×640", "we": false}, {"name": "ТРЦ Tommi Mall, фасад", "lat": 42.81995, "lng": 74.61859, "supplier": 2, "price": "75 000 сом", "size": "Горизонтальный фасадный экран, 3456×960", "we": false}, {"name": "Ч. Айтматова / А. Фурманова (ШВК)", "lat": 42.85229, "lng": 74.58654, "supplier": 2, "price": "35 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Токомбаева, напротив ресторана Ала-Тоо (северная сторона)", "lat": 42.82761, "lng": 74.60062, "supplier": 2, "price": "42 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Токомбаева, у ресторана Ала-Тоо (южная сторона)", "lat": 42.827801, "lng": 74.60017, "supplier": 2, "price": "42 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Токомбаева, у ресторана Ала-Тоо (задняя сторона)", "lat": 42.827419, "lng": 74.60017, "supplier": 2, "price": "42 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Токомбаева, напротив ресторана EGO (северная сторона)", "lat": 42.82724, "lng": 74.60939, "supplier": 2, "price": "42 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Токомбаева / Жукеева-Пудовкина (южная сторона)", "lat": 42.82588, "lng": 74.61237, "supplier": 2, "price": "42 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Манаса / Рыскулова", "lat": 42.87907, "lng": 74.58856, "supplier": 2, "price": "35 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Советская / Токтогула, фасад здания Динь-Чинь", "lat": 42.87191, "lng": 74.61181, "supplier": 2, "price": "75 000 сом", "size": "Вертикальный фасадный экран, 960×1920", "we": false}, {"name": "Советская / Токтогула (восточная сторона)", "lat": 42.87191, "lng": 74.61121, "supplier": 2, "price": "32 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Байтик Баатыра / Ахунбаева (западная сторона)", "lat": 42.84293, "lng": 74.60911, "supplier": 2, "price": "32 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Байтик Баатыра / Джантошева (восточная сторона)", "lat": 42.84543, "lng": 74.60907, "supplier": 2, "price": "32 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Ибраимова / Кулатова, мост (западная сторона)", "lat": 42.85985, "lng": 74.6163, "supplier": 2, "price": "32 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Аламединский рынок, мост (север)", "lat": 42.88612, "lng": 74.63858, "supplier": 2, "price": "90 000 сом", "size": "Горизонтальный медиаборд 25.92*2.88, 5184×576", "we": false}, {"name": "Аламединский рынок, мост (юг)", "lat": 42.88612, "lng": 74.63798, "supplier": 2, "price": "90 000 сом", "size": "Горизонтальный медиаборд 25.92*2.88, 5184×576", "we": false}, {"name": "Ибраимова / Кулатова, мост (восточная сторона)", "lat": 42.85985, "lng": 74.6157, "supplier": 2, "price": "32 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "7 Апреля, мост у рынка Мадина (западная сторона)", "lat": 42.871391, "lng": 74.63674, "supplier": 2, "price": "32 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "7 Апреля, мост у рынка Мадина (восточная сторона)", "lat": 42.871009, "lng": 74.63674, "supplier": 2, "price": "32 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Ахунбаева / Советская, ресторан Ziya", "lat": 42.84315, "lng": 74.60881, "supplier": 2, "price": "32 000 сом", "size": "Горизонтальный медиаборд, 768×576", "we": false}, {"name": "Ахунбаева / Советская, ресторан Ziya (задняя сторона)", "lat": 42.84293, "lng": 74.60851, "supplier": 2, "price": "32 000 сом", "size": "Горизонтальный медиаборд, 768×576", "we": false}, {"name": "Жибек Жолу / Суюмбаева (южная сторона)", "lat": 42.8851, "lng": 74.623, "supplier": 2, "price": "32 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Юнусалиева / Койбагарова (восточная сторона)", "lat": 42.8403, "lng": 74.62249, "supplier": 2, "price": "32 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Токтогула / Исанова (северная сторона)", "lat": 42.87261, "lng": 74.59134, "supplier": 2, "price": "32 000 сом", "size": "Горизонтальный медиаборд, 1520×560", "we": false}, {"name": "Абдрахманова / Боконбаева (западная сторона)", "lat": 42.86671, "lng": 74.61146, "supplier": 2, "price": "32 000 сом", "size": "Вертикальный медиаборд 2.50×7.02 (18 м²), 560×1680", "we": false}, {"name": "Абдрахманова / Боконбаева (восточная сторона)", "lat": 42.866901, "lng": 74.61101, "supplier": 2, "price": "32 000 сом", "size": "Горизонтальный медиаборд 3×4 (12 м2), 1024×768", "we": false}, {"name": "Абдрахманова / Боконбаева, задняя сторона (восточная)", "lat": 42.866519, "lng": 74.61101, "supplier": 2, "price": "32 000 сом", "size": "Горизонтальный медиаборд 3×4 (12 м2), 1024×768", "we": false}, {"name": "пр. Чуй / ул. Турусбекова (северная сторона)", "lat": 42.8771, "lng": 74.5848, "supplier": 2, "price": "32 000 сом", "size": "Горизонтальный медиаборд 3×4 (12 м2), 1024×768", "we": false}, {"name": "Киевская / Абдрахманова", "lat": 42.87441, "lng": 74.61161, "supplier": 2, "price": "35 000 сом", "size": "Вертикальный медиаборд, 1152×576", "we": false}, {"name": "Толомуша Океева, 11 (школа Oxford)", "lat": 42.83225, "lng": 74.58393, "supplier": 2, "price": "17 000 сом", "size": "Горизонтальный фасадный экран, 960×576", "we": false}, {"name": "Ахунбаева / Юнусалиева", "lat": 42.84223, "lng": 74.62264, "supplier": 2, "price": "25 000 сом", "size": "Горизонтальный фасадный медиаборд, 1920×1080", "we": false}, {"name": "Токтогула / Ибраимова, магазин Мир Света", "lat": 42.8716, "lng": 74.6169, "supplier": 2, "price": "25 000 сом", "size": "Горизонтальный фасадный медиаборд, 1920×1080", "we": false}, {"name": "Ахунбаева / Токтоналиева (Триада)", "lat": 42.8434, "lng": 74.5919, "supplier": 2, "price": "25 000 сом", "size": "Горизонтальный фасадный медиаборд, 1920×1080", "we": false}, {"name": "Горького / Панфилова", "lat": 42.8568, "lng": 74.6003, "supplier": 2, "price": "25 000 сом", "size": "Горизонтальный фасадный медиаборд, 1920×1080", "we": false}, {"name": "Суеркулова / Жукеева-Пудовкина", "lat": 42.8371, "lng": 74.61481, "supplier": 2, "price": "25 000 сом", "size": "Горизонтальный фасадный медиаборд, 1920×1080", "we": false}, {"name": "Чуй / Бейшеналиевой, Ошский рынок", "lat": 42.87732, "lng": 74.57149, "supplier": 2, "price": "25 000 сом", "size": "Горизонтальный фасадный медиаборд, 1920×1080", "we": false}, {"name": "Токтогула / Ибраимова", "lat": 42.8716, "lng": 74.6163, "supplier": 2, "price": "25 000 сом", "size": "Вертикальный медиаборд, 1920×1080", "we": false}, {"name": "Тоголок Молдо / Киевская", "lat": 42.87494, "lng": 74.5959, "supplier": 2, "price": "25 000 сом", "size": "Вертикальный медиаборд, 1920×1080", "we": false}, {"name": "Остановка Филармония, пр. Чуй (напротив мэрии)", "lat": 42.8776, "lng": 74.58782, "supplier": 2, "price": "42 000 сом", "size": "Горизонтальный медиаборд, 3080×120", "we": false}, {"name": "Остановка Филармония, восточная сторона (Океан)", "lat": 42.8776, "lng": 74.58722, "supplier": 2, "price": "42 000 сом", "size": "Горизонтальный медиаборд, 4800×256", "we": false}, {"name": "Остановка кинотеатр Ала-Тоо", "lat": 42.87604, "lng": 74.60751, "supplier": 2, "price": "42 000 сом", "size": "Горизонтальный медиаборд, 6272×224", "we": false}, {"name": "Остановка пр. Чуй / Тоголок Молдо", "lat": 42.8762, "lng": 74.59597, "supplier": 2, "price": "42 000 сом", "size": "Горизонтальный медиаборд, 6336×224", "we": false}, {"name": "Остановка пр. Манаса / Айни (западная сторона)", "lat": 42.84838, "lng": 74.58661, "supplier": 2, "price": "42 000 сом", "size": "Горизонтальный медиаборд, 4928×256", "we": false}, {"name": "Остановка пр. Манаса / Айни (восточная сторона)", "lat": 42.84838, "lng": 74.58601, "supplier": 2, "price": "42 000 сом", "size": "Горизонтальный медиаборд, 4928×256", "we": false}, {"name": "Остановка Шампанвинкомбинат, напротив Азия Молла", "lat": 42.85558, "lng": 74.585, "supplier": 2, "price": "42 000 сом", "size": "Горизонтальный медиаборд, 5696×224", "we": false}, {"name": "Остановка ГКНБ, пр. Манаса (западная сторона)", "lat": 42.86048, "lng": 74.58646, "supplier": 2, "price": "42 000 сом", "size": "Горизонтальный медиаборд, 4992×256", "we": false}, {"name": "Остановка ГКНБ, пр. Манаса (восточная сторона)", "lat": 42.86048, "lng": 74.58586, "supplier": 2, "price": "42 000 сом", "size": "Горизонтальный медиаборд, 6160×320", "we": false}, {"name": "Остановка пр. Манаса / ул. Токтогула", "lat": 42.8729, "lng": 74.5878, "supplier": 2, "price": "42 000 сом", "size": "Горизонтальный медиаборд, 6160×320", "we": false}, {"name": "Остановка пр. Манаса / ул. Фрунзе", "lat": 42.88166, "lng": 74.58878, "supplier": 2, "price": "42 000 сом", "size": "Горизонтальный медиаборд, 4928×256", "we": false}, {"name": "Остановка парк Ынтымак (северная сторона)", "lat": 42.83048, "lng": 74.59131, "supplier": 2, "price": "42 000 сом", "size": "4800×256", "we": false}, {"name": "Остановка пр. Ч. Айтматова, 299/4 (с юга на север)", "lat": 42.84728, "lng": 74.58604, "supplier": 2, "price": "35 000 сом", "size": "Горизонтальный медиаборд, 4800×240", "we": false}, {"name": "Остановка пр. Ч. Айтматова, 299/4 (с севера на юг)", "lat": 42.84728, "lng": 74.58544, "supplier": 2, "price": "35 000 сом", "size": "Горизонтальный медиаборд, 4800×240", "we": false}, {"name": "Остановка Ахунбаева / Советская (с-з)", "lat": 42.84271, "lng": 74.60881, "supplier": 2, "price": "35 000 сом", "size": "Горизонтальный медиаборд, 5040×240", "we": false}, {"name": "Остановка Ахунбаева / Манаса (с-з, Бегемот)", "lat": 42.84355, "lng": 74.58634, "supplier": 2, "price": "35 000 сом", "size": "Горизонтальный медиаборд, 4992×256", "we": false}, {"name": "Остановка Ахунбаева / Манаса (ю-в, Спар)", "lat": 42.84355, "lng": 74.58574, "supplier": 2, "price": "35 000 сом", "size": "Горизонтальный медиаборд, 5280×240", "we": false}, {"name": "Остановка Ахунбаева / Абая (ю-в)", "lat": 42.84312, "lng": 74.60317, "supplier": 2, "price": "35 000 сом", "size": "Горизонтальный медиаборд, 6960×240", "we": false}, {"name": "Остановка Ахунбаева / Абая (с-з)", "lat": 42.84312, "lng": 74.60257, "supplier": 2, "price": "35 000 сом", "size": "Горизонтальный медиаборд, 5840×240", "we": false}, {"name": "Остановка Жибек Жолу / Тоголок Молдо", "lat": 42.88355, "lng": 74.59658, "supplier": 2, "price": "35 000 сом", "size": "Горизонтальный медиаборд, 3680×240", "we": false}, {"name": "Остановка Ахунбаева / Шота Руставели", "lat": 42.84362, "lng": 74.58327, "supplier": 2, "price": "35 000 сом", "size": "Горизонтальный медиаборд, 6000×240", "we": false}, {"name": "Остановка Автовокзал, Жибек Жолу / Осмонкулова", "lat": 42.88698, "lng": 74.62906, "supplier": 2, "price": "35 000 сом", "size": "Горизонтальный медиаборд, 5040×240", "we": false}, {"name": "Остановка Ахунбаева / 7 Апреля (с-з)", "lat": 42.84166, "lng": 74.63647, "supplier": 2, "price": "35 000 сом", "size": "Горизонтальный медиаборд, 6080×240", "we": false}];
+
+const COL = {1:'#1f6feb',2:'#e8590c'};
+const WEKEY = 'ledWe';
+const loadWe = () => { try { const w = JSON.parse(localStorage.getItem(WEKEY) || 'null'); if (Array.isArray(w)) screens.forEach(s => { s.we = s.we || w.includes(s.name); }); } catch (_) {} };
+const saveWe = () => { try { localStorage.setItem(WEKEY, JSON.stringify(screens.filter(s => s.we).map(s => s.name))); } catch (_) {} };
+loadWe();
+let hit = 0, filter = 'all', query = '', map = null, markers = [], active = -1;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const icon = (s, big) => {
+  const c = COL[s.supplier] || '#666', r = big ? 13 : 9, w = (r + 6) * 2;
+  const ring = s.we ? `<circle cx="${w/2}" cy="${w/2}" r="${r+4}" fill="#fff" stroke="#12b76a" stroke-width="3.5"/>` : `<circle cx="${w/2}" cy="${w/2}" r="${r+2}" fill="#fff"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}">${ring}<circle cx="${w/2}" cy="${w/2}" r="${r}" fill="${c}"/></svg>`;
+  return {url:'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), size:[w, w]};
+};
+
+const visible = () => screens.map((s, i) => ({s, i})).filter(({s}) =>
+  (filter === 'all' || (filter === 'we' ? s.we : String(s.supplier) === filter)) &&
+  (!query || (s.name + ' ' + s.address).toLowerCase().includes(query)));
+
+function tabs() {
+  const n = f => screens.filter(s => f === 'all' || (f === 'we' ? s.we : String(s.supplier) === f)).length;
+  const t = [['all','Все локации',''],['1',SUP[1],COL[1]],['2',SUP[2],COL[2]],['we','Где мы есть','#fff']];
+  $('tabs').innerHTML = t.map(([k, l, c]) =>
+    `<button data-f="${k}" class="${k==='we'?'we':''}" aria-pressed="${filter===k}">${c?`<i style="background:${c}${k==='we'?';border:3px solid #12b76a':''}"></i>`:''}${esc(l)}<b>${n(k)}</b></button>`).join('');
+  $('lg1').textContent = SUP[1]; $('lg2').textContent = SUP[2];
+}
+
+function list() {
+  const v = visible();
+  $('list').innerHTML = v.length ? v.map(({s, i}) =>
+    `<li data-i="${i}" class="${i===active?'on':''}"><i style="background:${COL[s.supplier]||'#666'}"></i><span class="n">${esc(s.name)}</span><span class="a">${esc(SUP[s.supplier]||'')}${s.price?' · '+esc(s.price):''}</span>${s.we?'<span class="t">Мы размещаемся</span>':''}</li>`).join('')
+    : `<li class="empty">${filter==='we'&&!query?'Пока не отмечено ни одного экрана. Откройте экран и нажмите «Мы здесь размещаемся».':'Ничего не найдено'}</li>`;
+}
+
+function draw() {
+  if (!map) return;
+  markers.forEach(m => m.destroy()); markers = [];
+  visible().forEach(({s, i}) => {
+    if (!isFinite(s.lat) || !isFinite(s.lng)) return;
+    const ic = icon(s, i === active);
+    const m = new mapgl.Marker(map, {coordinates:[s.lng, s.lat], icon:ic.url, size:ic.size, anchor:[ic.size[0]/2, ic.size[1]/2], zIndex: i===active?10:(s.we?2:1)});
+    m.on('click', () => { hit = Date.now(); pick(i); });
+    markers.push(m);
+  });
+}
+
+function pick(i, fly) {
+  active = i;
+  const s = screens[i];
+  if (i < 0) { $('card').classList.remove('show'); list(); draw(); return; }
+  const g = `https://2gis.kg/geo/${s.lng},${s.lat}`;
+  $('card').innerHTML = `<button class="x" id="cx" aria-label="Закрыть">×</button><h2>${esc(s.name)}</h2>${s.address?`<p>${esc(s.address)}</p>`:''}${s.price?`<p><b style="color:#111418;font-size:16px">${esc(s.price)}</b> в месяц, без налога</p>`:''}${s.size?`<p>${esc(s.size)}</p>`:''}${s.note?`<p>${esc(s.note)}</p>`:''}
+    <span class="tag" style="background:${COL[s.supplier]||'#666'}">${esc(SUP[s.supplier]||'Поставщик')}</span>${s.we?'<span class="tag" style="background:#12b76a">Мы размещаемся</span>':''}<br><button class="wb" id="wb" aria-pressed="${!!s.we}">${s.we?'✓ Мы здесь размещаемся':'Мы здесь размещаемся'}</button><a href="${g}" target="_blank" rel="noopener">Открыть в 2GIS</a>`;
+  $('card').classList.add('show');
+  $('cx').onclick = () => pick(-1);
+  $('wb').onclick = () => { s.we = !s.we; saveWe(); tabs(); pick(i); };
+  list(); draw();
+  if (fly && map) map.setCenter([s.lng, s.lat]), map.setZoom(Math.max(map.getZoom(), 15));
+}
+
+function fit() {
+  if (!map) return;
+  let v = visible().map(({s}) => s).filter(s => isFinite(s.lat) && isFinite(s.lng));
+  const city = v.filter(s => s.lng > 74.45); if (city.length) v = city;
+  if (!v.length) return;
+  const lng = v.map(s => s.lng), lat = v.map(s => s.lat);
+  map.fitBounds({southWest:[Math.min(...lng), Math.min(...lat)], northEast:[Math.max(...lng), Math.max(...lat)]}, {padding:{top:60,bottom:60,left:60,right:60}, considerRotation:true});
+}
+
+function render(refit) { tabs(); list(); draw(); if (refit) fit(); }
+
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  filter = b.dataset.f; active = -1; $('card').classList.remove('show'); render(true);
+});
+$('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); list(); draw(); });
+$('list').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) pick(+li.dataset.i, true); });
+
+// ===== Загрузка Excel / CSV =====
+const pickCol = (row, names) => { for (const k of Object.keys(row)) { const n = k.toLowerCase().trim(); if (names.some(x => n.includes(x))) return row[k]; } return ''; };
+const num = v => parseFloat(String(v).replace(',', '.'));
+const yes = v => /^(да|yes|1|true|\+|x|есть)/i.test(String(v).trim());
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const wb = XLSX.read(await f.arrayBuffer());
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:''});
+    const sups = [];
+    const data = rows.map(r => {
+      let coords = String(pickCol(r, ['координат','coord'])).split(/[,;\s]+/).map(num);
+      let lat = num(pickCol(r, ['широт','lat'])), lng = num(pickCol(r, ['долгот','lng','lon']));
+      if (!isFinite(lat) && coords.length >= 2) [lat, lng] = coords;
+      const sp = String(pickCol(r, ['поставщик','supplier','оператор'])).trim();
+      if (sp && !sups.includes(sp)) sups.push(sp);
+      return {name:String(pickCol(r, ['назван','name','локац'])||pickCol(r, ['адрес'])), address:String(pickCol(r, ['адрес','address'])), lat, lng, sp,
+        we:yes(pickCol(r, ['размещ','мы ','we'])), size:String(pickCol(r, ['размер','size'])), note:String(pickCol(r, ['примеч','коммент','note']))};
+    }).filter(s => isFinite(s.lat) && isFinite(s.lng));
+    if (!data.length) throw 0;
+    const named = sups.length && !/^[12]$/.test(sups[0]);
+    if (named) { SUP[1] = sups[0]; SUP[2] = sups[1] || 'Поставщик 2'; }
+    data.forEach(s => { s.supplier = named ? (s.sp === SUP[1] ? 1 : 2) : (s.sp === '2' ? 2 : 1); });
+    screens = data; filter = 'all'; active = -1;
+    $('src').textContent = `${f.name}: ${data.length} экранов`;
+    render(true);
+  } catch (_) { $('src').textContent = 'Не получилось прочитать файл: нужны колонки широта и долгота'; }
+});
+
+// ===== Карта =====
+function start(key) {
+  $('keybox').classList.remove('show');
+  const s = document.createElement('script');
+  s.src = 'https://mapgl.2gis.com/api/js/v1';
+  s.onload = () => { map = new mapgl.Map('map', {center:CENTER, zoom:12, key, lang:'ru'}); map.on('click', () => { if (Date.now() - hit > 300) pick(-1); }); render(true); };
+  s.onerror = () => { $('keybox').classList.add('show'); };
+  document.head.appendChild(s);
+}
+let stored = ''; try { stored = localStorage.getItem('dgisKey') || ''; } catch (_) {}
+$('sub').textContent = CITY + ' · ' + screens.length + ' экранов';
+render(false);
+if (KEY || stored) start(KEY || stored); else $('keybox').classList.add('show');
+$('keybtn').addEventListener('click', () => { const k = $('keyin').value.trim(); if (!k) return; try { localStorage.setItem('dgisKey', k); } catch (_) {} start(k); });
+}
+</script>
+</body>
+</html>
